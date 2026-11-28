@@ -87,6 +87,16 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\clean-drive.ps1 
 
 允许的目录根：`TEMP`、`Windows\Temp`、`Windows\Prefetch`、`Windows\SoftwareDistribution`、`LocalAppData`、`AppData\Roaming`、`ProgramData`。配置里写别的路径会被跳过并记入日志。
 
+## 路线图：欢迎继续补充
+
+我看了网上许多 C 盘清理教程，综合之后才最终确定上面这几类文件夹该清。这不可能是终点：
+
+- **如果你知道还能安全清理其他目录，欢迎提 Issue / PR**，一起改进白名单。
+- **也可以让自己的 AI Agent 去探索**：哪些文件夹可以删、哪些只是软件卸载残留、哪些绝对不能碰。推荐流程是：先干跑扫描 → 看命中文件数和字节数 → 查清用途 → 再决定要不要加进白名单。
+- **系统自带的清理方法也值得对比**：存储感知（Storage Sense）、磁盘清理 `cleanmgr`、DISM 组件清理 `DISM /Online /Cleanup-Image /StartComponentCleanup` 等。它们清理的范围与本工具不同，可以互补。
+
+任何新增目录都必须先干跑、再加白名单、最后才 `-Apply`；不要直接把用户文档目录写进配置。
+
 ## 定时清理
 
 见 [`examples/workbuddy-automation.md`](examples/workbuddy-automation.md)（Agent 自动化 prompt）与
@@ -109,7 +119,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\selftest.ps1
 
 ## 介绍视频
 
-`video/` 下有纯代码生成的 B 站介绍视频（Pillow 逐帧绘制 + ffmpeg 编码）与封面，运行 `python video/make_video.py` 可重新生成，不使用任何模板类视频技能。分镜与发布文案见 [`video/视频文案.md`](video/视频文案.md)。
+`video/` 下有纯代码生成的 B 站介绍视频（Pillow 逐帧绘制 + pyttsx3 中文配音 + 数学合成背景音 + ffmpeg 编码）与封面，运行 `python video/make_video.py` 可重新生成，不使用任何模板类视频技能。分镜、旁白与发布文案见 [`video/视频文案.md`](video/视频文案.md)。
+
+生成依赖：`pip install pillow pyttsx3`，以及 PATH 上的 ffmpeg（或设置 `FFMPEG` 环境变量）。配音使用本机中文语音 Microsoft Huihui；没有中文语音时脚本会自动降级为无声视频。
 
 ## License
 
