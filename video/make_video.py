@@ -346,29 +346,37 @@ def render_frame(t: float) -> Image.Image:
 
 
 # ---------------------------------------------------------------- narration
+TTS_SNIPPET = """
+import pyttsx3, sys
+e = pyttsx3.init()
+voices = [v for v in e.getProperty('voices') if 'ZH-CN' in v.id or 'zh-CN' in str(v.languages)]
+if not voices:
+    raise SystemExit('no Chinese voice installed')
+e.setProperty('voice', voices[0].id)
+e.setProperty('rate', 205)
+e.setProperty('volume', 1.0)
+e.save_to_file(sys.argv[1], sys.argv[2])
+e.runAndWait()
+"""
+
+
 def build_narration():
+    """One fresh process per line: SAPI COM hangs after several save_to_file calls."""
     wavs = []
-    try:
-        import pyttsx3
-    except ImportError:
-        print("WARN pyttsx3 missing, video will be silent")
-        return wavs
-    engine = pyttsx3.init()
-    voices = [v for v in engine.getProperty("voices") if "ZH-CN" in v.id or "zh-CN" in str(v.languages)]
-    if not voices:
-        print("WARN no Chinese voice found, video will be silent")
-        return wavs
-    engine.setProperty("voice", voices[0].id)
-    engine.setProperty("rate", 205)
-    engine.setProperty("volume", 1.0)
     for i, scene in enumerate(SCENES):
         path = OUT / ("narration_%02d.wav" % i)
         if path.exists() and path.stat().st_size > 1000:
-            print("  narration %d/%d cached: %s" % (i + 1, len(SCENES), path.name))
+            print("  narration %d/%d cached: %s" % (i + 1, len(SCENES), path.name), flush=True)
             wavs.append(path)
             continue
-        engine.save_to_file(scene["narration"], str(path))
-        engine.runAndWait()
+        result = subprocess.run(
+            [sys.executable, "-c", TTS_SNIPPET, scene["narration"], str(path)],
+            capture_output=True, text=True, timeout=120,
+        )
+        if result.returncode != 0 or not path.exists() or path.stat().st_size < 1000:
+            print("WARN narration %d failed: %s" % (i + 1, result.stderr[-200:]))
+            wavs.append(None)
+            continue
         wavs.append(path)
         print("  narration %d/%d -> %s" % (i + 1, len(SCENES), path.name), flush=True)
     return wavs
@@ -401,7 +409,7 @@ def compose_audio(wavs):
 
     # place narration at each scene start
     for i, path in enumerate(wavs):
-        if not path.exists():
+        if path is None or not path.exists():
             continue
         data = read_wav(path)
         start = int((SCENES[i]["start"] + 0.25) * SR)
