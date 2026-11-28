@@ -346,7 +346,7 @@ def render_frame(t: float) -> Image.Image:
 
 
 # ---------------------------------------------------------------- narration
-TTS_SNIPPET = """
+SAPI_SNIPPET = """
 import pyttsx3, sys
 e = pyttsx3.init()
 voices = [v for v in e.getProperty('voices') if 'ZH-CN' in v.id or 'zh-CN' in str(v.languages)]
@@ -360,8 +360,36 @@ e.runAndWait()
 """
 
 
+def baidu_tts(text: str, path: Path) -> bool:
+    """Natural-sounding online Chinese voice. Returns False on any failure."""
+    import urllib.parse
+    import urllib.request
+    url = (
+        "https://fanyi.baidu.com/gettts?lan=zh&text="
+        + urllib.parse.quote(text) + "&spd=7&source=web"
+    )
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=30) as response:
+            data = response.read()
+        if len(data) < 1000:
+            return False
+        mp3 = path.with_suffix(".mp3")
+        mp3.write_bytes(data)
+        result = subprocess.run(
+            [find_ffmpeg(), "-y", "-hide_banner", "-loglevel", "error",
+             "-i", str(mp3), "-ar", str(SR), "-ac", "1",
+             "-c:a", "pcm_s16le", str(path)],
+            capture_output=True,
+        )
+        mp3.unlink(missing_ok=True)
+        return result.returncode == 0 and path.exists() and path.stat().st_size > 1000
+    except Exception:
+        return False
+
+
 def build_narration():
-    """One fresh process per line: SAPI COM hangs after several save_to_file calls."""
+    """Baidu voice first, local SAPI as fallback. One process per SAPI line."""
     wavs = []
     for i, scene in enumerate(SCENES):
         path = OUT / ("narration_%02d.wav" % i)
@@ -369,16 +397,22 @@ def build_narration():
             print("  narration %d/%d cached: %s" % (i + 1, len(SCENES), path.name), flush=True)
             wavs.append(path)
             continue
-        result = subprocess.run(
-            [sys.executable, "-c", TTS_SNIPPET, scene["narration"], str(path)],
-            capture_output=True, text=True, timeout=120,
-        )
-        if result.returncode != 0 or not path.exists() or path.stat().st_size < 1000:
-            print("WARN narration %d failed: %s" % (i + 1, result.stderr[-200:]))
+        ok = baidu_tts(scene["narration"], path)
+        backend = "baidu"
+        if not ok:
+            result = subprocess.run(
+                [sys.executable, "-c", SAPI_SNIPPET, scene["narration"], str(path)],
+                capture_output=True, text=True, timeout=120,
+            )
+            ok = result.returncode == 0 and path.exists() and path.stat().st_size > 1000
+            backend = "sapi"
+        if not ok:
+            print("WARN narration %d failed" % (i + 1))
             wavs.append(None)
             continue
         wavs.append(path)
-        print("  narration %d/%d -> %s" % (i + 1, len(SCENES), path.name), flush=True)
+        print("  narration %d/%d [%s] -> %s" % (i + 1, len(SCENES), backend, path.name), flush=True)
+        time.sleep(0.3)
     return wavs
 
 
