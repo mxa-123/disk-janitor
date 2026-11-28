@@ -121,7 +121,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\selftest.ps1
 
 `video/` 下有纯代码生成的 B 站介绍视频（Pillow 逐帧绘制 + pyttsx3 中文配音 + 数学合成背景音 + ffmpeg 编码）与封面，运行 `python video/make_video.py` 可重新生成，不使用任何模板类视频技能。分镜、旁白与发布文案见 [`video/视频文案.md`](video/视频文案.md)。
 
-生成依赖：`pip install pillow pyttsx3`，以及 PATH 上的 ffmpeg（或设置 `FFMPEG` 环境变量）。配音使用本机中文语音 Microsoft Huihui；没有中文语音时脚本会自动降级为无声视频。
+生成依赖：`pip install pillow pyttsx3`，以及 PATH 上的 ffmpeg（或设置 `FFMPEG` 环境变量）。配音优先使用百度在线中文语音（更自然）；离线或请求失败时回退本机 SAPI 语音 Microsoft Huihui；两者都不可用时该段静音。
 
 ## License
 
