@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "systemDrive": "C:",
+  "recycleBin": true,
+  "excludeDirs": [
+    "workbuddy-conversation-product-*",
+    "workbuddy-*",
+    "node-compile-cache",
+    "playwright-*"
+  ],
+  "excludeFiles": [
+    "acc-product-config-*.json",
+    "acc-product-config-*.json.*",
+    "*.v8-compile-cache",
+    "thumbcache_*.db",
+    "iconcache_*.db"
+  ],
+  "targets": [
+    { "name": "UserTemp",            "kind": "mirror", "path": "%TEMP%" },
+    { "name": "SystemTemp",          "kind": "mirror", "path": "%WINDIR%\\Temp" },
+    { "name": "Prefetch",            "kind": "mirror", "path": "%WINDIR%\\Prefetch" },
+    { "name": "CrashDumps",          "kind": "mirror", "path": "%LOCALAPPDATA%\\CrashDumps" },
+    { "name": "WERUser",             "kind": "mirror", "path": "%LOCALAPPDATA%\\Microsoft\\Windows\\WER" },
+    { "name": "WERReportQueue",      "kind": "mirror", "path": "%ProgramData%\\Microsoft\\Windows\\WER\\ReportQueue" },
+    { "name": "WERReportArchive",    "kind": "mirror", "path": "%ProgramData%\\Microsoft\\Windows\\WER\\ReportArchive" },
+    { "name": "INetCache",           "kind": "mirror", "path": "%LOCALAPPDATA%\\Microsoft\\Windows\\INetCache" },
+    { "name": "ChromeCache",         "kind": "mirror", "path": "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\Cache" },
+    { "name": "ChromeCodeCache",     "kind": "mirror", "path": "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\Code Cache" },
+    { "name": "ChromeGPUCache",      "kind": "mirror", "path": "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\GPUCache" },
+    { "name": "ChromeServiceWorker", "kind": "mirror", "path": "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\Service Worker\\CacheStorage" },
+    { "name": "ChromeGrShader",      "kind": "mirror", "path": "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\GrShaderCache" },
+    { "name": "ChromeShader",        "kind": "mirror", "path": "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\ShaderCache" },
+    { "name": "EdgeCache",           "kind": "mirror", "path": "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\Default\\Cache" },
+    { "name": "EdgeCodeCache",       "kind": "mirror", "path": "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\Default\\Code Cache" },
+    { "name": "EdgeGPUCache",        "kind": "mirror", "path": "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\Default\\GPUCache" },
+    { "name": "EdgeServiceWorker",   "kind": "mirror", "path": "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\Default\\Service Worker\\CacheStorage" },
+    { "name": "EdgeGrShader",        "kind": "mirror", "path": "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\GrShaderCache" },
+    { "name": "EdgeShader",          "kind": "mirror", "path": "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\ShaderCache" },
+    { "name": "NVIDIADXCache",       "kind": "mirror", "path": "%LOCALAPPDATA%\\NVIDIA\\DXCache" },
+    { "name": "NVIDIAGLCache",       "kind": "mirror", "path": "%LOCALAPPDATA%\\NVIDIA\\GLCache" },
+    { "name": "NVIDIANVCache",       "kind": "mirror", "path": "%LOCALAPPDATA%\\NVIDIA Corporation\\NV_Cache" },
+    { "name": "NVIDIAAppOTA",        "kind": "mirror", "path": "%ProgramData%\\NVIDIA Corporation\\NVIDIA App\\UpdateFramework\\ota-artifacts\\grd\\post-processing" },
+    { "name": "ExplorerThumbnails",  "kind": "files",  "path": "%LOCALAPPDATA%\\Microsoft\\Windows\\Explorer", "pattern": "thumbcache_*.db" },
+    { "name": "ExplorerIcons",       "kind": "files",  "path": "%LOCALAPPDATA%\\Microsoft\\Windows\\Explorer", "pattern": "iconcache_*.db" },
+    { "name": "WindowsUpdateDownload", "kind": "mirror", "path": "%WINDIR%\\SoftwareDistribution\\Download", "services": ["wuauserv", "bits"] },
+    { "name": "DeliveryOptimization", "kind": "mirror", "path": "%WINDIR%\\SoftwareDistribution\\DeliveryOptimization" }
+  ],
+  "residualScan": {
+    "enabled": true,
+    "roots": ["%APPDATA%", "%LOCALAPPDATA%"],
+    "minGB": 0.3,
+    "top": 8
+  }
+}

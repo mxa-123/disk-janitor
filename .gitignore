@@ -1,0 +1,13 @@
+# runtime artifacts
+.empty-staging/
+__empty/
+clean.log
+report.json
+my-report.json
+*.log
+
+# python / video build
+__pycache__/
+*.pyc
+video/frames/
+video/out/*.wav
