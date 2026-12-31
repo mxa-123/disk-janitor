@@ -410,7 +410,12 @@ def build_narration():
             print("  narration %d/%d cached: %s" % (i + 1, len(SCENES), path.name), flush=True)
             wavs.append(path)
             continue
-        ok = baidu_tts(scene["narration"], path)
+        ok = False
+        for _ in range(4):
+            ok = baidu_tts(scene["narration"], path)
+            if ok:
+                break
+            time.sleep(1.5)
         backend = "baidu"
         if not ok:
             result = subprocess.run(
