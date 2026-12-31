@@ -373,6 +373,38 @@ e.runAndWait()
 """
 
 
+VOICE = os.environ.get("DISK_JANITOR_VOICE", "zh-CN-YunxiNeural")
+VOICE_RATE = os.environ.get("DISK_JANITOR_RATE", "+8%")
+
+
+def edge_tts_say(text: str, path: Path) -> bool:
+    """Microsoft neural voice via edge-tts (most natural). False on any failure."""
+    try:
+        import asyncio
+        import edge_tts
+    except Exception:
+        return False
+    mp3 = path.with_suffix(".mp3")
+    try:
+        async def run():
+            c = edge_tts.Communicate(text, VOICE, rate=VOICE_RATE)
+            await c.save(str(mp3))
+        asyncio.run(run())
+        if not mp3.exists() or mp3.stat().st_size < 1000:
+            return False
+        result = subprocess.run(
+            [find_ffmpeg(), "-y", "-hide_banner", "-loglevel", "error",
+             "-i", str(mp3), "-ar", str(SR), "-ac", "1",
+             "-c:a", "pcm_s16le", str(path)],
+            capture_output=True,
+        )
+        mp3.unlink(missing_ok=True)
+        return result.returncode == 0 and path.exists() and path.stat().st_size > 1000
+    except Exception:
+        mp3.unlink(missing_ok=True)
+        return False
+
+
 def baidu_tts(text: str, path: Path) -> bool:
     """Natural-sounding online Chinese voice. Returns False on any failure."""
     import urllib.parse
@@ -411,13 +443,21 @@ def build_narration():
             wavs.append(path)
             continue
         ok = False
-        for _ in range(4):
-            ok = baidu_tts(scene["narration"], path)
+        backend = "edge"
+        for _ in range(3):
+            ok = edge_tts_say(scene["narration"], path)
             if ok:
                 break
-            time.sleep(1.5)
-        backend = "baidu"
+            time.sleep(1.2)
         if not ok:
+            backend = "baidu"
+            for _ in range(3):
+                ok = baidu_tts(scene["narration"], path)
+                if ok:
+                    break
+                time.sleep(1.2)
+        if not ok:
+            backend = "sapi"
             result = subprocess.run(
                 [sys.executable, "-c", SAPI_SNIPPET, scene["narration"], str(path)],
                 capture_output=True, text=True, timeout=120,
@@ -539,14 +579,15 @@ def make_cover():
         d.line([(x, 0), (x, H)], fill=GRID, width=1)
     for y in range(0, H, 80):
         d.line([(0, y), (W, y)], fill=GRID, width=1)
-    d.rounded_rectangle((110, 150, 132, 214), radius=10, fill=BLUE)
-    txt(d, (164, 158), "disk-janitor", 54, INK, "bold")
-    txt(d, (110, 330), "C 盘又红了？", 150, RED, "bold")
-    txt(d, (116, 540), "给 AI Agent 的 C 盘清理技能", 68, INK, "bold")
-    txt(d, (116, 650), "白名单 · 默认干跑 · 排除表 · JSON 报告", 42, MUTED)
-    d.rounded_rectangle((110, 790, 1420, 900), radius=22, fill=PANEL)
-    txt(d, (150, 818), "github.com/mxa-123/disk-janitor", 46, WHITE, "mono")
-    draw_ring(d, 1640, 590, 210, 0.86, "C:")
+    d.rounded_rectangle((110, 96, 132, 160), radius=10, fill=BLUE)
+    txt(d, (164, 104), "disk-janitor", 54, INK, "bold")
+    d.rounded_rectangle((1560, 104, 1810, 164), radius=30, fill=WHITE, outline=BORDER, width=2)
+    txt(d, (1685, 134), "开源 MIT · 单文件 exe", 26, GREEN, "bold", anchor="mm")
+    txt(d, (104, 196), "C 盘又红了？", 280, RED, "bold")
+    txt(d, (116, 592), "C 语言写的 C 盘清理小工具", 76, INK, "bold")
+    txt(d, (116, 706), "单文件 exe · 白名单 · 先扫后清 · JSON 报告", 44, MUTED)
+    d.rounded_rectangle((110, 826, 1520, 940), radius=24, fill=PANEL, outline=BORDER, width=2)
+    txt(d, (150, 858), "github.com/mxa-123/disk-janitor", 46, WHITE, "mono")
     path = OUT / "cover.png"
     img.save(path)
     print("  cover ->", path)

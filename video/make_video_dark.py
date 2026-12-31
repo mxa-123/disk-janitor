@@ -377,6 +377,38 @@ e.runAndWait()
 """
 
 
+VOICE = os.environ.get("DISK_JANITOR_VOICE", "zh-CN-YunxiNeural")
+VOICE_RATE = os.environ.get("DISK_JANITOR_RATE", "+8%")
+
+
+def edge_tts_say(text: str, path: Path) -> bool:
+    """Microsoft neural voice via edge-tts (most natural). False on any failure."""
+    try:
+        import asyncio
+        import edge_tts
+    except Exception:
+        return False
+    mp3 = path.with_suffix(".mp3")
+    try:
+        async def run():
+            c = edge_tts.Communicate(text, VOICE, rate=VOICE_RATE)
+            await c.save(str(mp3))
+        asyncio.run(run())
+        if not mp3.exists() or mp3.stat().st_size < 1000:
+            return False
+        result = subprocess.run(
+            [find_ffmpeg(), "-y", "-hide_banner", "-loglevel", "error",
+             "-i", str(mp3), "-ar", str(SR), "-ac", "1",
+             "-c:a", "pcm_s16le", str(path)],
+            capture_output=True,
+        )
+        mp3.unlink(missing_ok=True)
+        return result.returncode == 0 and path.exists() and path.stat().st_size > 1000
+    except Exception:
+        mp3.unlink(missing_ok=True)
+        return False
+
+
 def baidu_tts(text: str, path: Path) -> bool:
     """Natural-sounding online Chinese voice. Returns False on any failure."""
     import urllib.parse
@@ -415,13 +447,21 @@ def build_narration():
             wavs.append(path)
             continue
         ok = False
-        for _ in range(4):
-            ok = baidu_tts(scene["narration"], path)
+        backend = "edge"
+        for _ in range(3):
+            ok = edge_tts_say(scene["narration"], path)
             if ok:
                 break
-            time.sleep(1.5)
-        backend = "baidu"
+            time.sleep(1.2)
         if not ok:
+            backend = "baidu"
+            for _ in range(3):
+                ok = baidu_tts(scene["narration"], path)
+                if ok:
+                    break
+                time.sleep(1.2)
+        if not ok:
+            backend = "sapi"
             result = subprocess.run(
                 [sys.executable, "-c", SAPI_SNIPPET, scene["narration"], str(path)],
                 capture_output=True, text=True, timeout=120,
