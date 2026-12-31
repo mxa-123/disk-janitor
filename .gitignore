@@ -11,3 +11,9 @@ __pycache__/
 *.pyc
 video/frames/
 video/out/*.wav
+
+# build artifacts
+build/
+app/*.res
+app/*.o
+video/out/_*.png

@@ -4,6 +4,7 @@ param(
     [string]$ConfigPath = '',
     [string]$LogPath,
     [string]$ReportPath,
+    [string]$SummaryPath='',
     [switch]$NoRecycleBin,
     [switch]$SkipResidualScan,
     [switch]$Quiet
@@ -307,6 +308,30 @@ try {
     $report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $ReportPath -Encoding UTF8 -Force
 } catch {
     Write-Host ('WARN cannot write report: ' + $_.Exception.Message)
+}
+
+# Plain-text summary for the native Win32 front end (one record per line).
+if ($SummaryPath) {
+    $lines = New-Object System.Collections.Generic.List[string]
+    $lines.Add('mode=' + $report.mode)
+    $lines.Add('freeGBBefore=' + $report.freeGBBefore)
+    $lines.Add('freeGBAfter=' + $report.freeGBAfter)
+    $lines.Add('freedGB=' + $report.freedGB)
+    $lines.Add('estimatedMB=' + $report.estimatedMB)
+    foreach ($rt in $reportTargets) {
+        $lines.Add(('target={0}|{1}|{2}|{3}' -f $rt.name, $rt.files, $rt.bytes, $rt.kind))
+    }
+    foreach ($r in $residual) {
+        $p = ([string]$r.path) -replace '\|', ' ' -replace '[\r\n]+', ' '
+        $lines.Add(('residual={0}|{1}' -f $r.gb, $p))
+    }
+    foreach ($e in $script:Errors) {
+        $t = ([string]$e) -replace '\|', ' ' -replace '[\r\n]+', ' '
+        $lines.Add('error=' + $t)
+    }
+    try {
+        [System.IO.File]::WriteAllLines($SummaryPath, $lines, (New-Object System.Text.UTF8Encoding($false)))
+    } catch { }
 }
 
 Write-Log ('C: free {0} GB -> {1} GB | estimated {2} MB | errors {3}' -f $freeBefore, $freeAfter, $report.estimatedMB, $script:Errors.Count)
